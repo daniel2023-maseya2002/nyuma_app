@@ -1,4 +1,4 @@
-"""
+﻿"""
 Django settings for Nyuma backend.
 
 Single-file settings. Environment-sensitive behavior is controlled by two
@@ -12,6 +12,7 @@ Production hardening (this file):
     - Rotating file logging
     - HSTS, SSL redirect, secure cookies, X-Frame DENY
     - Proxy-header awareness (Cloudflare)
+    - DEBUG forced off in prod regardless of .env value
 """
 
 from pathlib import Path
@@ -82,9 +83,9 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',            # Step 11
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
-    'corsheaders.middleware.CorsMiddleware',                 # before CommonMiddleware
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -219,6 +220,29 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'Real Estate Marketplace API for Nyuma (DRC)',
     'VERSION': '0.1.0',
     'SERVE_INCLUDE_SCHEMA': False,
+    # Silence enum-naming collision warnings
+    'ENUM_NAME_OVERRIDES': {
+        'StatusEnum': [
+            ('PENDING', 'Pending'),
+            ('APPROVED', 'Approved'),
+            ('REJECTED', 'Rejected'),
+            ('CONFIRMED', 'Confirmed'),
+            ('COMPLETED', 'Completed'),
+            ('CANCELLED', 'Cancelled'),
+            ('AVAILABLE', 'Available'),
+            ('RENTED', 'Rented'),
+            ('SOLD', 'Sold'),
+            ('ACTIVE', 'Active'),
+            ('SUSPENDED', 'Suspended'),
+            ('ARCHIVED', 'Archived'),
+            ('PAID', 'Paid'),
+            ('OVERDUE', 'Overdue'),
+        ],
+        'TransactionTypeEnum': [
+            ('RENT', 'Rent'),
+            ('SALE', 'Sale'),
+        ],
+    },
 }
 
 
@@ -300,6 +324,9 @@ LOGGING = {
 # ---------------------------------------------------------------------------
 
 if IS_PROD:
+    # In production, DEBUG must never be True (safety override)
+    DEBUG = False
+
     # HTTPS + HSTS
     SECURE_SSL_REDIRECT = True
     SECURE_HSTS_SECONDS = 31536000                          # 1 year
@@ -324,7 +351,9 @@ if IS_PROD:
     if '*' in ALLOWED_HOSTS:
         raise ImproperlyConfigured('ALLOWED_HOSTS must not contain "*" in production.')
 else:
-    # Dev defaults — no HTTPS requirement
+    # Dev defaults — DEBUG is always True when DJANGO_SETTINGS_ENV != 'prod'
+    DEBUG = True
+
     SECURE_SSL_REDIRECT = False
     SESSION_COOKIE_SECURE = False
     CSRF_COOKIE_SECURE = False
